@@ -2127,5 +2127,13 @@
   "请输入有效的越南手机号，例如 0901234567": "Enter a valid Vietnamese mobile number, e.g. 0901234567",
   "无需登录也能看剧": "No sign-in needed to watch.",
   "观看记录、收藏和剧库保存在这台电脑。登录只用于与手机红果 App 同步、评论和预约。": "History, favorites and your library stay on this computer. Sign in only to sync with the Hongguo phone app, comment or reserve dramas.",
-  "本机观看记录": "Local watch history"
+  "本机观看记录": "Local watch history",
+  "Zalo 登录": "Sign in with Zalo",
+  "已用 Zalo 登录": "Signed in with Zalo",
+  "打开手机 Zalo 扫描二维码即可注册或登录。": "Scan the QR code with Zalo on your phone to sign up or sign in.",
+  "退出 Zalo": "Sign out of Zalo",
+  "等待 Zalo 确认…": "Waiting for Zalo…",
+  "用 Zalo 扫码登录": "Scan QR with Zalo",
+  "Zalo 登录尚未开放": "Zalo sign-in is not available yet.",
+  "Zalo 登录失败，请重试": "Zalo sign-in failed. Please try again."
 }

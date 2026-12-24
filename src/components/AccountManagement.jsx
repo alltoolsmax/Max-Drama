@@ -2,6 +2,7 @@ import { t, useLanguage, getLanguage } from '../i18n';
 import React, { useEffect, useRef, useState } from 'react';
 import { Play, RefreshCw, Upload, User } from './icons';
 import ReleaseCalendar from './ReleaseCalendar';
+import ZaloAccount from './ZaloAccount';
 import './AccountManagement.css';
 
 const LOGIN_REGION_STORAGE_KEY = 'hongguo.accountLoginRegion';
@@ -731,6 +732,8 @@ export default function AccountManagement({ active = true, opening = '', onPlay,
           </div>
         </div>}
       </header>
+
+      <ZaloAccount active={active} />
 
       {account ? <div className="account-meta-row">
         {window.electronAPI.setProgressSync ? <div className="account-sync">

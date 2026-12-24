@@ -6281,6 +6281,12 @@ accountController = createAccountController({
   applyProxyToSession: ses => applyProxyToSession(proxyManager.desired || resolveProxyConfig(getCurrentSettings()), [ses]),
 });
 
+require('./src/native/zalo-account').registerZaloAccount({
+  ipcMain, app, session, safeStorage, BrowserWindow,
+  applyProxyToSession: ses => applyProxyToSession(proxyManager.desired || resolveProxyConfig(getCurrentSettings()), [ses]),
+  title: () => nativeText('Zalo 登录', 'Đăng nhập Zalo'),
+});
+
 // ===== 海外来源隔离官网登录态与 Chromium 网络层 =====
 function invalidateSiteAuthCache(siteId) {
   const prefix = `${siteId}:`;

@@ -255,6 +255,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     return () => ipcRenderer.removeListener('account-progress', listener);
   },
   getAccountStatus: () => ipcRenderer.invoke('get-account-status'),
+  getZaloStatus: () => ipcRenderer.invoke('zalo-status'),
+  loginZalo: () => ipcRenderer.invoke('zalo-login'),
+  logoutZalo: () => ipcRenderer.invoke('zalo-logout'),
   openAccountWebLogin: () => ipcRenderer.invoke('open-account-web-login'),
   startAccountLogin: () => ipcRenderer.invoke('start-account-login'),
   pollAccountLogin: (loginId) => ipcRenderer.invoke('poll-account-login', loginId),

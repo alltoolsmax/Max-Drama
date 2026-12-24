@@ -221,3 +221,9 @@
   .official-favorite-actions { justify-content: flex-start; padding-left: 8px; }
   .account-favorites-panel .official-favorite-actions { padding-left: 12px; }
 }
+.zalo-account { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; padding: 18px 28px; border-bottom: 1px solid var(--border); }
+.zalo-account-copy { flex: 1 1 240px; }
+.zalo-account-copy p { margin: 3px 0 0; color: var(--text-secondary); }
+.zalo-account-copy [role="alert"] { color: var(--accent-text); }
+.zalo-button { background: #0068ff; color: #fff; }
+.zalo-button:hover:not(:disabled) { background: #0057d6; }
