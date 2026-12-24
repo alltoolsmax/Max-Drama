@@ -18,6 +18,7 @@ Dành cho Windows 10/11 64-bit. App chưa có chữ ký số nên Windows có th
 - Bảng phim hot, phim mới, tìm kiếm và danh mục, lấy trực tuyến.
 - Nhớ tập đang xem, lịch sử xem và kho phim lưu ngay trên máy.
 - Xem được mà không cần đăng nhập.
+- Đăng nhập bằng Zalo: mở mục Tài khoản, bấm nút Zalo rồi quét mã QR bằng điện thoại (không bắt buộc). Máy chủ chỉ lưu mã tài khoản, tên và ảnh đại diện Zalo.
 - Tiếng Việt, tiếng Anh, tiếng Trung.
 
 ## Tự build
