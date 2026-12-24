@@ -19,6 +19,7 @@ Dành cho Windows 10/11 64-bit. App chưa có chữ ký số nên Windows có th
 - Nhớ tập đang xem, lịch sử xem và kho phim lưu ngay trên máy.
 - Xem được mà không cần đăng nhập.
 - Đăng nhập bằng Zalo: mở mục Tài khoản, bấm nút Zalo rồi quét mã QR bằng điện thoại (không bắt buộc). Máy chủ chỉ lưu mã tài khoản, tên và ảnh đại diện Zalo.
+- Đếm máy đang dùng: lúc mở và mỗi 30 phút, app gửi về máy chủ Max Drama mã máy đã băm, hệ điều hành và phiên bản. Không gửi phim đã xem hay tài khoản.
 - Tiếng Việt, tiếng Anh, tiếng Trung.
 
 ## Tự build

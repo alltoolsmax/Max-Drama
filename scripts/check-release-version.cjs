@@ -22,7 +22,7 @@ for (const flags of [{ prerelease: true }, { draft: true }]) {
 }
 const pkg = require('../package.json');
 const lock = require('../package-lock.json');
-assert.equal(pkg.version, '10.2.11', 'Current source release target must be 10.2.11');
+assert.equal(pkg.version, '10.2.12', 'Current source release target must be 10.2.12');
 const effectiveBuildVersion = pkg.build.buildVersion ?? pkg.version;
 assert.equal(
   effectiveBuildVersion,

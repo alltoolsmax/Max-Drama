@@ -932,6 +932,9 @@ function buildWindowsDirReplaceCmdScript() {
   ].join('\r\n');
 }
 
+const POWERSHELL_LAUNCHER = "$ErrorActionPreference = 'Stop'; Start-Process -FilePath (Get-Process -Id $PID).Path -WindowStyle Hidden"
+  + " -ArgumentList ('-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File \"' + $env:HG_SCRIPT + '\"')";
+
 function createWinPortableUpdater({
   axios,
   sessionFetch = null,
@@ -1342,43 +1345,30 @@ function createWinPortableUpdater({
         }
       };
 
+      // PowerShell gọi với detached:true thoát ngay với mã 0 mà không chạy script (Windows 11).
+      // Vì vậy đi qua một bước trung gian: Start-Process tách script ra khỏi app, bước này báo mã 0 rồi app mới tắt.
       const child = spawnProcess(resolveWindowsPowerShell(env), [
         '-NoProfile',
         '-NonInteractive',
         '-ExecutionPolicy', 'Bypass',
         '-WindowStyle', 'Hidden',
-        '-File', scriptPath,
-      ], spawnOpts);
+        '-Command', POWERSHELL_LAUNCHER,
+      ], { ...spawnOpts, detached: false, env: { ...helperEnv, HG_SCRIPT: scriptPath } });
       if (typeof child?.once === 'function') {
         let settled = false;
-        const timer = setTimeout(() => {
-          if (!settled) {
-            settled = true;
-            scheduleQuit();
-          }
-        }, 1500);
+        const settle = (next) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          next();
+        };
+        const timer = setTimeout(() => settle(() => {
+          try { child.kill?.(); } catch {}
+          spawnCmdFallback();
+        }), 20000);
         timer.unref?.();
-        child.once('spawn', () => {
-          clearTimeout(timer);
-          if (!settled) {
-            settled = true;
-            scheduleQuit();
-          }
-        });
-        child.once('exit', (code) => {
-          if (!settled && code !== 0) {
-            clearTimeout(timer);
-            settled = true;
-            spawnCmdFallback();
-          }
-        });
-        child.once('error', () => {
-          clearTimeout(timer);
-          if (!settled) {
-            settled = true;
-            spawnCmdFallback();
-          }
-        });
+        child.once('exit', (code) => settle(code === 0 ? scheduleQuit : spawnCmdFallback));
+        child.once('error', () => settle(spawnCmdFallback));
       } else {
         scheduleQuit();
       }

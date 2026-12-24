@@ -173,7 +173,8 @@ test('createWinPortableUpdater downloads, verifies SHA-256 + PE header, and spaw
     assert.equal(spawned?.opts?.env?.HG_TARGET_EXE, path.win32.resolve(fakeExePath));
     assert.equal(spawned?.opts?.env?.HG_OLD_PID, '43210');
     assert.equal(spawned?.opts?.cwd, tmpDir);
-    assert.ok(fs.existsSync(spawned.args.at(-1)));
+    assert.ok(fs.existsSync(spawned.opts.env.HG_SCRIPT));
+    assert.equal(spawned.opts.detached, false, 'detached PowerShell exits without running the script');
     assert.match(buildWindowsReplaceScript(), /Move-Item -LiteralPath \$target -Destination \$backup/);
     assert.match(buildWindowsReplaceScript(), /HG_PARENT_PID/);
     assert.match(buildWindowsReplaceScript(), /Remove-Item Env:PORTABLE_EXECUTABLE_FILE/);
@@ -714,4 +715,29 @@ test('registerAppUpdateIpc enables in-app updates for directory portable builds 
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('app quits only after the helper script was really launched', async () => {
+  const { EventEmitter } = require('node:events');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hg-portable-launch-'));
+  try {
+    const appDir = path.join(tmpDir, 'app'); fs.mkdirSync(appDir);
+    const exe = path.join(appDir, 'Max Drama.exe'); fs.writeFileSync(exe, 'MZ'); fs.writeFileSync(path.join(appDir, 'portable.marker'), 'x');
+    const body = Buffer.concat([Buffer.from('MZ'), Buffer.alloc(64)]);
+    const sha = crypto.createHash('sha256').update(body).digest('hex');
+    const name = 'Max-Drama-portable.exe', base = 'https://github.com/alltoolsmax/Max-Drama/releases/download/v10.0.2/';
+    const axios = { get: async (url, options) => {
+      if (url.includes('api.github.com')) return { data: { tag_name: 'v10.0.2', assets: [{ name, browser_download_url: base + name }, { name: 'SHA256SUMS.txt', browser_download_url: `${base}SHA256SUMS.txt` }] } };
+      if (url.endsWith('SHA256SUMS.txt')) return { data: `${sha} *${name}` };
+      return { data: Readable.from([body]), headers: { 'content-length': String(body.length) } };
+    } };
+    for (const [code, spawnCount] of [[0, 1], [1, 2]]) {
+      let quits = 0, helper; const spawns = [];
+      const updater = createWinPortableUpdater({ axios, currentVersion: '10.0.1', isEnabled: () => true, installBlocker: () => '', emit() {}, env: { PORTABLE_EXECUTABLE_FILE: exe }, pid: 4321, platform: 'win32', tempDir: tmpDir, quitApp: () => { quits++; },
+        spawnProcess: cmd => { const ee = new EventEmitter(); ee.unref = () => {}; spawns.push(cmd); if (spawns.length === 1) helper = ee; queueMicrotask(() => ee.emit('spawn')); return ee; } });
+      const downloaded = await updater.download('10.0.2'); assert.equal(downloaded.success, true, downloaded.error);
+      const started = updater.install(); assert.equal(started.success, true, started.error); await new Promise(r => setTimeout(r, 20)); assert.equal(quits, 0);
+      helper.emit('exit', code); await new Promise(r => setTimeout(r, 20)); assert.equal(quits, 1); assert.equal(spawns.length, spawnCount);
+    }
+  } finally { fs.rmSync(tmpDir, { recursive: true, force: true }); }
 });

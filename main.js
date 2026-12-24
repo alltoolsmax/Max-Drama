@@ -8057,6 +8057,13 @@ if (hasSingleInstanceLock) app.whenReady().then(async () => {
     }
     startupStage = '创建主窗口';
     createWindow();
+    // Proxy đã lưu bị hỏng thì không tự gọi mạng, giống các tác vụ nền khác. Bản chạy từ mã nguồn không tính.
+    if (app.isPackaged && !IS_PREVIEW && !proxyStartup.fallback) {
+      require('./src/native/may-dang-dung').startMachinePing({
+        version: APP_VERSION,
+        request: url => session.defaultSession.fetch(url, { credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(15000) }),
+      });
+    }
     if (proxyStartup.fallback) {
       // 只停自动任务；窗口仍打开，用户可在设置中修复代理或明确关闭代理。
       setTimeout(() => {
