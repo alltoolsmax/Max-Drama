@@ -2198,5 +2198,22 @@
   "等待 Zalo 确认…": "Đang chờ xác nhận trên Zalo…",
   "用 Zalo 扫码登录": "Quét mã QR bằng Zalo",
   "Zalo 登录尚未开放": "Đăng nhập Zalo chưa được mở.",
-  "Zalo 登录失败，请重试": "Đăng nhập Zalo không thành công. Hãy thử lại."
+  "Zalo 登录失败，请重试": "Đăng nhập Zalo không thành công. Hãy thử lại.",
+  "新版 v{0} 已下载完成": "Đã tải xong bản v{0}",
+  "正在下载新版 v{0}": "Đang tải bản v{0}",
+  "发现新版本 v{0}": "Có bản mới v{0}",
+  "当前版本 v{0}。更新不会影响观看记录和片库。": "Bạn đang dùng v{0}. Cập nhật không ảnh hưởng lịch sử xem và kho phim.",
+  "更新": "Cập nhật",
+  "以后再说": "Để sau",
+  "后台下载": "Tải ngầm",
+  "应用信息": "Thông tin ứng dụng",
+  "版本 {0}": "Phiên bản {0}",
+  "热门短剧，越南语界面，一个应用轻松看": "Phim ngắn hot, giao diện tiếng Việt, xem gọn trong một app",
+  "版权": "Bản quyền",
+  "越南语版由 Huỳnh Xuyên Sơn 开发。": "Bản tiếng Việt do Huỳnh Xuyên Sơn phát triển.",
+  "联系方式": "Liên hệ",
+  "点击后自动安装并重新打开应用。": "Bấm để tự cài và mở lại app.",
+  "下载完成后会自动安装并重新打开应用。": "Tải xong app sẽ tự cài và tự mở lại.",
+  "正在安装新版，应用会自动重新打开。": "Đang cài bản mới, app sẽ tự mở lại.",
+  "开发或预览版本不支持应用内安装，请使用正式安装版。": "Bản chạy thử không tự cập nhật được, hãy dùng bản cài đặt."
 }

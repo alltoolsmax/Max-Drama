@@ -120,7 +120,7 @@ function createUpdateInstaller({ updater, currentVersion, isEnabled, installBloc
         nativeInstallListener = () => { nativeReadyVersion = version; finishInstall(); };
         updater.nativeUpdater.once('update-downloaded', nativeInstallListener);
         updater.nativeUpdater.checkForUpdates();
-      } else updater.quitAndInstall(false, true);
+      } else updater.quitAndInstall(true, true); // cài im lặng rồi tự mở lại
     } catch (_) {
       clearNativeInstall();
       update({ status: 'error', error: '无法启动更新安装，请重试或前往发布页下载安装。' });

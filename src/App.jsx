@@ -14,6 +14,8 @@ import { initializeTheme, setThemePreference } from './theme';
 import useStealthWindow from './components/useStealthWindow';
 import './components/StealthWindow.css';
 import AppUpdateNotice from './components/AppUpdateNotice';
+import AppInfoDialog from './components/AppInfoDialog';
+import DotBackground from './components/DotBackground';
 import AnnouncementNotice from './components/AnnouncementNotice';
 import DramaFeed from './components/DramaFeed';
 import ImmersiveFeed from './components/ImmersiveFeed';
@@ -136,6 +138,13 @@ export default function App({ platformPages = {} }) {
     installing: false,
     percent: 0,
   });
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [updateNote, setUpdateNote] = useState(''); // kết quả kiểm tra tay, hiện vài giây ngay trên nút
+  useEffect(() => {
+    if (!updateNote) return undefined;
+    const timer = setTimeout(() => setUpdateNote(''), 5000);
+    return () => clearTimeout(timer);
+  }, [updateNote]);
   const [appInfo, setAppInfo] = useState(null); // { version, brand, appName }
   const [playerMounted, setPlayerMounted] = useState(false);
   const floatingPlayer = useRef(false);
@@ -357,12 +366,13 @@ export default function App({ platformPages = {} }) {
 
   return (
     <div className={`app-layout ${mobile ? 'platform-android' : ''} ${!mobile && sidebarCollapsed ? 'sidebar-collapsed' : ''} ${stealthMode ? 'stealth-mode' : ''} ${isMac ? 'platform-mac' : ''} ${page === 'immersive' ? 'immersive-page' : ''} layout-${layout} ${page === 'player' ? 'player-focused' : ''} ${borderless && page === 'player' && layout === 'portrait' ? 'player-borderless' : ''}`}>
+      {!mobile && <DotBackground />}
       <aside className="sidebar" aria-label={t("主导航")}>
         <div className="sidebar-window-drag" aria-hidden="true" />
-        <div className="sidebar-brand" title={t(appInfo?.appName || '红果短剧')}>
-          <img className="logo" src="./max-drama-logo.png" alt="" />
+        <button type="button" className="sidebar-brand" title={t('应用信息')} aria-haspopup="dialog" onClick={() => setInfoOpen(true)}>
+          <span className="logo-glow"><img src="./max-drama-logo.png" alt="" /></span>
           <div className="sidebar-brand-copy"><div className="brand-text">{t(appInfo?.appName || '红果短剧')}</div><div className="brand-sub">{t(appInfo?.preview ? '独立体验 · 本机保存' : '每一集，都值得期待')}</div></div>
-        </div>
+        </button>
         <nav className="sidebar-menu">
           {MENU.filter((item) => item.id !== 'settings').map((item) => {
             if (effectiveHiddenSidebarItems.has(item.id)) return null;
@@ -442,7 +452,7 @@ export default function App({ platformPages = {} }) {
                 : updateSummary.hasUpdate
                   ? t('下载更新')
                   : t('检查更新')}
-              onClick={() => window.dispatchEvent(new Event('hongguo-check-app-update'))}
+              onClick={() => window.dispatchEvent(new CustomEvent('hongguo-check-app-update', { detail: { done: setUpdateNote } }))}
             >
               <span className="sidebar-update-icon">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -461,7 +471,7 @@ export default function App({ platformPages = {} }) {
                       ? t('下载中 {0}%', [updateSummary.percent])
                       : updateSummary.hasUpdate
                         ? t('下载更新')
-                        : t('检查更新')}
+                        : t(updateNote || (updateSummary.checking ? '正在检查更新…' : '检查更新'))}
               </span>
             </button>
           )}
@@ -522,6 +532,7 @@ export default function App({ platformPages = {} }) {
           })}
         </nav>
         {!mobile && !appInfo?.preview && <AppUpdateNotice currentVersion={appInfo?.version} onStatusChange={setUpdateSummary} />}
+        {infoOpen && <AppInfoDialog version={appInfo?.version} onClose={() => setInfoOpen(false)} />}
         {!mobile && !appInfo?.preview && <AnnouncementNotice />}
         {stealthMode && <div className="stealth-toolbar"><span>{t("移开暂停隐藏 · 移回继续")}</span><div className="stealth-toolbar-actions">
           <button className="btn btn-outline btn-sm" disabled={wakeSettingsOpening} onClick={async () => {

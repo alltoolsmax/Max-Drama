@@ -7588,7 +7588,8 @@ ipcMain.handle('open-external-url', async (event, url) => {
   if (!url) return { success: false, error: '缺少链接' };
   try {
     const target = new URL(url);
-    if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password) {
+    const contact = target.href === 'mailto:info@mrhuynh.net'; // địa chỉ liên hệ trong cửa sổ thông tin
+    if (!contact && (!['http:', 'https:'].includes(target.protocol) || target.username || target.password)) {
       return { success: false, error: '仅支持打开网页链接' };
     }
     await shell.openExternal(target.href);

@@ -1,6 +1,7 @@
 import { t, useLanguage } from '../i18n';
 import React, { useEffect, useRef, useState } from 'react';
-import { Download, X } from './icons';
+import { X } from './icons';
+import useDialogKeyboard from './useDialogKeyboard';
 import './AppUpdateNotice.css';
 
 export default function AppUpdateNotice({ currentVersion, onStatusChange } = {}) {
@@ -15,12 +16,11 @@ export default function AppUpdateNotice({ currentVersion, onStatusChange } = {})
   const enabled = useRef(true);
   const actionPending = useRef(false);
   const actionGeneration = useRef(0);
-  const openingRelease = useRef(false);
   const checkPending = useRef(false);
-  const requestedManually = useRef(false);
   const dismissed = useRef(new Set());
-  const checkNow = useRef(null);
   const closedAt = useRef(0);
+  const visibleRef = useRef(false);
+  const waiting = useRef([]); // người bấm kiểm tra tay đang chờ câu trả lời
 
   useEffect(() => {
     let generation = 0, stateRevision = 0, active = true;
@@ -31,11 +31,17 @@ export default function AppUpdateNotice({ currentVersion, onStatusChange } = {})
       currentState.current = next;
       setState(next);
     };
-    const check = async (manual = false) => {
-      if (manual) { requestedManually.current = true; setVisible(true); setError(''); dismissed.current.clear(); }
-      if (checkPending.current || ['checking', 'downloading', 'downloaded', 'installing'].includes(currentState.current.status)) return;
+    // Chỉ hiện popup khi có bản mới; kết quả khác trả về đúng nơi đã bấm kiểm tra.
+    const answer = text => waiting.current.splice(0).forEach(done => done(text));
+    const check = async (manual = false, done) => {
+      if (manual) { setError(''); dismissed.current.clear(); if (done) waiting.current.push(done); }
+      const { status, downloaded } = currentState.current;
+      if (['checking', 'downloading', 'downloaded', 'installing'].includes(status) || status === 'error' && downloaded) {
+        if (manual) { setVisible(true); answer(''); }
+        return;
+      }
+      if (checkPending.current) return;
       checkPending.current = true;
-      requestedManually.current = manual;
       const request = ++generation;
       const closure = closedAt.current;
       setChecking(true);
@@ -45,13 +51,14 @@ export default function AppUpdateNotice({ currentVersion, onStatusChange } = {})
         enabled.current = result?.enabled === true;
         if (!enabled.current) {
           setRelease(null);
-          if (requestedManually.current) setError(result?.error || '更新检测已关闭，请在设置中开启并保存后重试。');
-          else setVisible(false);
+          setVisible(false);
+          answer(result?.error || '更新检测已关闭，请在设置中开启并保存后重试。');
           return;
         }
         if (result.error) {
           setRelease(null);
-          setError(result.error);
+          setVisible(false);
+          answer(result.error);
           return;
         }
         setError('');
@@ -59,21 +66,22 @@ export default function AppUpdateNotice({ currentVersion, onStatusChange } = {})
         if (result.release) {
           if (closure !== closedAt.current) dismissed.current.add(result.release.version);
           else if (!dismissed.current.has(result.release.version)) setVisible(true);
-        }
+          answer('');
+        } else { setVisible(false); answer('已是最新版本。'); }
       } catch {
-        if (active && request === generation) { setRelease(null); setError('检查更新失败，请确认网络连接后重试。'); }
+        if (active && request === generation) { setRelease(null); setVisible(false); answer('检查更新失败，请确认网络连接后重试。'); }
       } finally {
         if (active && request === generation) { checkPending.current = false; setChecking(false); }
       }
     };
-    checkNow.current = check;
-    const manualCheck = () => check(true);
+    const manualCheck = event => check(true, event?.detail?.done);
     window.addEventListener('hongguo-check-app-update', manualCheck);
     const unsubscribeState = window.electronAPI.onAppUpdateState(receiveState);
     const unsubscribePreference = window.electronAPI.onAppUpdatePreference(value => {
       generation++;
       checkPending.current = false;
       setChecking(false);
+      answer('');
       enabled.current = value;
       if (value) check();
       else { actionGeneration.current++; actionPending.current = false; setPending(false); setVisible(false); setError(''); }
@@ -89,7 +97,6 @@ export default function AppUpdateNotice({ currentVersion, onStatusChange } = {})
     return () => {
       active = false;
       generation++;
-      checkNow.current = null;
       clearInterval(timer);
       window.removeEventListener('hongguo-check-app-update', manualCheck);
       unsubscribeState();
@@ -103,18 +110,14 @@ export default function AppUpdateNotice({ currentVersion, onStatusChange } = {})
     setVisible(false);
     setError('');
   };
+  // Bấm "Cập nhật": tải xong thì tự cài và tự mở lại. Nếu đang tải ngầm thì hỏi trước, để không ngắt phim đang xem.
+  const updateNow = async () => {
+    const result = await act('downloadAppUpdate');
+    if (!result?.success || result.state?.status !== 'downloaded') return;
+    if (visibleRef.current) await act('installAppUpdate');
+    else { setError(''); setVisible(true); }
+  };
   const act = async kind => {
-    if (kind === 'openAppUpdate' || kind === 'openDownloadPage') {
-      if (kind === 'openAppUpdate' && !enabled.current) return;
-      if (openingRelease.current) return;
-      openingRelease.current = true;
-      try {
-        const result = await window.electronAPI[kind]();
-        if (!result?.success) setError(result?.error || '无法打开下载页，请稍后重试。');
-      } catch { setError('无法打开下载页，请稍后重试。'); }
-      finally { openingRelease.current = false; }
-      return;
-    }
     const cancelling = kind === 'cancelAppUpdate';
     if (!enabled.current) return;
     if (cancelling) {
@@ -129,6 +132,7 @@ export default function AppUpdateNotice({ currentVersion, onStatusChange } = {})
       if (request !== actionGeneration.current) return;
       if (result?.state) { currentState.current = result.state; setState(result.state); }
       if (!result?.success && enabled.current) setError(result?.error || '更新操作失败，请稍后重试。');
+      return result;
     } catch {
       if (request === actionGeneration.current && enabled.current) setError('更新操作失败，请确认网络连接后重试。');
     } finally { if (request === actionGeneration.current) { actionPending.current = false; setPending(false); } }
@@ -154,40 +158,33 @@ export default function AppUpdateNotice({ currentVersion, onStatusChange } = {})
     });
   }, [onStatusChange, version, checking, downloading, downloaded, installing, percent]);
 
-  if (!visible) return null;
-  const hasPrimaryAction = Boolean(version || downloaded);
-  const title = checking ? '正在检查更新…' : installing ? '正在重启安装…' : downloaded ? `新版 v${version} 已下载` : downloading ? `正在下载 v${version}` : version ? `发现新版本 v${version}` : '检查更新';
-  const description = checking
-    ? t('正在查询正式新版，请稍候。')
-    : installing
-      ? t('应用即将退出并安装新版。')
-      : downloaded
-        ? t('点击后退出应用并安装新版。请先完成视频下载、合并或转码；稍后也可在设置中找回此提醒。')
-        : downloading
-          ? t('关闭提醒后继续下载。下载完成不会自动安装，可在设置中找回进度。')
-          : version
-            ? t(state.supported ? '在应用内下载新版，完成后由你决定何时重启安装。关闭提醒可继续使用当前版本。' : state.reason)
-            : updateError
-              ? t('可稍后重新检查。')
-              : currentVersion
-                ? t('当前 v{version}，已是最新版本', { version: currentVersion })
-                : t('已是最新版本。');
-  return <section className="app-update-notice" role="dialog" aria-label={t("软件更新")} aria-describedby="app-update-description" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } }}>
-    <button type="button" className="icon-btn app-update-close" aria-label={t("关闭更新提醒")} title={t("关闭更新提醒")} onClick={close}><X size={18} /></button>
-    <h2 aria-live="polite">{title}</h2>
-    <p id="app-update-description">{description}</p>
-    {downloading && <div className="app-update-progress"><progress max="100" value={percent} aria-label={t("更新下载进度")} /><span>{t(percent)}%</span></div>}
-    <div className="app-update-actions">
-    {hasPrimaryAction && <button type="button" className="btn btn-primary" disabled={busy || !enabled.current} onClick={() => act(downloaded ? 'installAppUpdate' : state.supported ? 'downloadAppUpdate' : 'openAppUpdate')}>
-      {t(installing ? '正在重启…' : downloading ? '正在下载…' : pending ? '请稍候…' : downloaded ? '重启并安装' : state.supported ? '下载更新' : '前往 GitHub 下载')}
-    </button>}
-    <button type="button" className={`btn app-update-official-btn${hasPrimaryAction ? ' is-secondary' : ''}`} onClick={() => act('openDownloadPage')}><Download size={14} /><span>{t("官网下载 · 镜像加速")}</span></button>
-    <div className="app-update-secondary">
-    {(!version || updateError) && !busy && <button type="button" className="btn btn-outline" onClick={() => checkNow.current?.(true)}>{t("重新检查")}</button>}
-    {(downloading || state.status === 'checking' || pending && actionPending.current === 'downloadAppUpdate') && <button type="button" className="btn btn-outline" disabled={actionPending.current === 'cancelAppUpdate' || !enabled.current} onClick={() => act('cancelAppUpdate')}>{t("取消下载")}</button>}
-    {(state.supported || !version) && <button type="button" className="btn btn-outline" disabled={!enabled.current} onClick={() => act('openAppUpdate')}>{t("GitHub 下载")}</button>}
-    </div>
-    </div>
-    {updateError && <p role="alert">{t(updateError)}</p>}
-  </section>;
+  const open = visible && Boolean(version);
+  visibleRef.current = open;
+  useDialogKeyboard(open, close, '.app-update-notice');
+  if (!open) return null;
+  const title = installing ? t('正在重启安装…') : downloaded ? t('新版 v{0} 已下载完成', [version]) : downloading ? t('正在下载新版 v{0}', [version]) : t('发现新版本 v{0}', [version]);
+  const description = installing ? t('正在安装新版，应用会自动重新打开。')
+    : downloaded ? t('点击后自动安装并重新打开应用。')
+      : downloading ? t('下载完成后会自动安装并重新打开应用。')
+        : !state.supported ? t(state.reason)
+          : t('当前版本 v{0}。更新不会影响观看记录和片库。', [currentVersion || '']);
+  const cancellable = downloading || state.status === 'checking' || pending && actionPending.current === 'downloadAppUpdate';
+  return <div className="app-update-overlay">
+    <section className="app-update-notice" role="dialog" aria-modal="true" aria-label={t("软件更新")} aria-describedby="app-update-description">
+      <button type="button" className="icon-btn app-update-close" aria-label={t("关闭更新提醒")} title={t("关闭更新提醒")} onClick={close}><X size={18} /></button>
+      <span className="logo-glow app-update-logo"><img src="./max-drama-logo.png" alt="" /></span>
+      <h2 aria-live="polite">{title}</h2>
+      <p id="app-update-description">{description}</p>
+      {downloading && <div className="app-update-progress"><progress max="100" value={percent} aria-label={t("更新下载进度")} /><span>{percent}%</span></div>}
+      {updateError && <p role="alert">{t(updateError)}</p>}
+      <div className="app-update-actions">
+        {cancellable
+          ? <button type="button" className="btn btn-outline" disabled={actionPending.current === 'cancelAppUpdate' || !enabled.current} onClick={() => act('cancelAppUpdate')}>{t("取消下载")}</button>
+          : (state.supported || downloaded) && <button type="button" className="btn btn-primary" disabled={busy || !enabled.current} onClick={() => downloaded ? act('installAppUpdate') : updateNow()}>
+            {t(installing ? '正在重启…' : downloaded ? '重启并安装' : '更新')}
+          </button>}
+        {!installing && <button type="button" className="btn btn-outline" onClick={close}>{t(cancellable ? '后台下载' : '以后再说')}</button>}
+      </div>
+    </section>
+  </div>;
 }

@@ -81,6 +81,7 @@ function SettingsPage({ active = true, preview = false, appInfo = null, wakeRegi
   const danmakuSource = useDanmakuSource();
   const [settings, setSettings] = useState(null);
   const [saved, setSaved] = useState(false);
+  const [updateNote, setUpdateNote] = useState('');
   const [proxyOpen, setProxyOpen] = useState(false);
   const [proxyDraft, setProxyDraft] = useState(null);
   const [testResult, setTestResult] = useState(null);
@@ -905,7 +906,8 @@ function SettingsPage({ active = true, preview = false, appInfo = null, wakeRegi
         <div className="settings-group">
           <span className="settings-label">{t("检测更新")}</span>
           <label className="proxy-switch-row"><input type="checkbox" aria-label={t("自动检测更新")} checked={settings.app_updates_enabled !== false} onChange={event => update('app_updates_enabled', event.target.checked)} /><span className="proxy-switch-text">{t("自动检测更新")}<em>{t("启动时及运行期间每 6 小时检查正式新版。保存后生效；下载和重启安装都由你点击确认。")}</em></span></label>
-          <button type="button" className="btn btn-outline" disabled={settings.app_updates_enabled === false} onClick={() => window.dispatchEvent(new CustomEvent('hongguo-check-app-update'))}><RefreshCw size={15} />{t("检查更新")}</button>
+          <button type="button" className="btn btn-outline" disabled={settings.app_updates_enabled === false} onClick={() => window.dispatchEvent(new CustomEvent('hongguo-check-app-update', { detail: { done: setUpdateNote } }))}><RefreshCw size={15} />{t("检查更新")}</button>
+          {updateNote && <p className="settings-hint" role="status">{t(updateNote)}</p>}
           <p className="settings-hint">{t("可重新打开已关闭的更新提醒、查看下载进度或安装已下载的新版。关闭检测后需重新开启并保存。")}</p>
         </div>
         </>}
