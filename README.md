@@ -6,7 +6,9 @@
 
 ## Tải về
 
-Vào [trang phát hành](https://github.com/alltoolsmax/Max-Drama/releases/latest):
+**[Tải Max Drama cho Windows (zip)](https://github.com/alltoolsmax/Max-Drama/releases/latest/download/Max-Drama.zip)**: luôn là bản mới nhất, giải nén rồi chạy `Max Drama.exe`.
+
+Hoặc vào [trang phát hành](https://github.com/alltoolsmax/Max-Drama/releases/latest):
 
 - **`…-win-x64-setup.exe`**: bản cài đặt, tự kiểm tra và cập nhật bản mới ngay trong app.
 - **`…-win-x64.zip`**: bản không cần cài, giải nén rồi chạy `Max Drama.exe`.
